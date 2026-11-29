@@ -153,6 +153,12 @@ export interface LayersHandle {
    * Resolves once it's closed: true when Done saved it, false on Cancel.
    */
   editModel?(): Promise<boolean>;
+  /**
+   * A still picture of the project's model, assembled and framed round its
+   * parts, from the project's chosen view (for a host's model card), with
+   * what's in it. Null when the project has no model yet.
+   */
+  modelPicture?(options?: { width?: number; height?: number }): Promise<ModelPicture | null>;
   focus(): void;
   destroy(): void;
 }
@@ -173,6 +179,21 @@ export interface AnimatedModelOptions {
   format?: "auto" | "gif";
   /** "explode" (the default): coming apart and turning round. "drop": the parts falling in one at a time and bouncing into place. "wires": see-through, the wires growing in. */
   style?: "explode" | "drop" | "wires";
+}
+
+export interface ModelPicture {
+  /** A PNG, at twice the size asked for. */
+  blob: Blob;
+  width: number;
+  height: number;
+  /** The model's version it was drawn from. */
+  stamp: number;
+  /** Parts in the model (wires and screws not counted), joints between them, wires, screws, and build steps. */
+  parts: number;
+  joints: number;
+  wires: number;
+  screws: number;
+  steps: number;
 }
 
 export interface AnimatedModel {
@@ -3782,6 +3803,30 @@ export function mount(host: HTMLElement, options: LayersOptions = {}): LayersHan
       // Even sizes, as H.264 wants.
       if (made.blob.size > a.MAX_ANIMATION_BYTES) made = await draw(Math.round(made.width * 0.35) * 2, Math.round(made.height * 0.35) * 2);
       return { blob: made.blob, type: made.type, width: made.width, height: made.height, stamp: model.stamp };
+    },
+    modelPicture: async (o: { width?: number; height?: number } = {}) => {
+      await opened;
+      const model = await getProjectModel();
+      if (!model?.parts.some(p => !p.hidden && !p.wire)) return null;
+      const t = await sceneTools();
+      const width = Math.max(40, Math.min(1600, Math.round(o.width ?? 480)));
+      const height = Math.max(40, Math.min(1600, Math.round(o.height ?? 300)));
+      const view = model.defaultView ? model.views?.find(v => v.id === model.defaultView) : undefined;
+      const base = followModel({ ...blankScene(), ...(view ? { camera: structuredClone(view.camera) } : {}) }, model);
+      const scene: SceneData = { ...base, explode: 0, arrows: false };
+      const camera = await t.frameAll(scene.camera, [scene], t.store, width / height, 1.08);
+      const canvas = await t.renderPicture({ ...scene, camera }, t.store, width, height, 2);
+      const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, "image/png"));
+      if (!blob) return null;
+      const solid = model.parts.filter(p => !p.wire && !p.screw && !p.plug);
+      return {
+        blob, width, height, stamp: model.stamp,
+        parts: solid.length,
+        joints: model.parts.filter(p => p.parent && p.joint && !p.wire).length,
+        wires: model.parts.filter(p => p.wire).length,
+        screws: model.parts.filter(p => p.screw).length,
+        steps: model.steps?.filter(st => st.parts.length).length || 0,
+      };
     },
     editModel: async () => {
       await opened;

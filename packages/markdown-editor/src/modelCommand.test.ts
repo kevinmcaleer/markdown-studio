@@ -3,7 +3,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
-import { modelCommand, openModel, type LayersHost, type LayersProjectModel } from "./layersBlock";
+import { closeModel, modelCommand, modelPicture, openModel, type LayersHost, type LayersProjectModel } from "./layersBlock";
 
 const viewOf = (doc: string, at = doc.length) => new EditorView({ state: EditorState.create({ doc, selection: EditorSelection.cursor(at), extensions: [markdown({ base: markdownLanguage })] }) });
 const model: LayersProjectModel = { version: 1, stamp: 5, parts: [{ id: "a" }] };
@@ -64,5 +64,45 @@ describe("/Model", () => {
     const view = viewOf("x");
     await openModel(view, { ...hostWith(seen), saveModel: undefined });
     expect(seen.n).toBe(0);
+  });
+});
+
+describe("the model's picture (a host's model card)", () => {
+  const picture = { blob: new Blob(["png"]), width: 480, height: 300, stamp: 5, parts: 1, joints: 0, wires: 0, screws: 0, steps: 0 };
+  const hostPic = (loaded: LayersProjectModel | null): LayersHost => ({
+    load: async () => ({
+      mount: () => ({ setMode() {}, mode: () => "inline" as const, destroy() {}, focus() {}, modelPicture: async () => picture }),
+      readDoc: async () => null,
+    }),
+    loadModel: async () => loaded,
+    saveModel: async () => {},
+    uploadImage: async () => "/x",
+  });
+
+  it("is drawn by Layers from the project's model", async () => {
+    expect(await modelPicture(hostPic({ ...model }))).toBe(picture);
+  });
+
+  it("is null with no model yet, without loading Layers", async () => {
+    expect(await modelPicture(hostPic(null))).toBeNull();
+    expect(await modelPicture(hostPic({ version: 1, stamp: 1, parts: [] }))).toBeNull();
+  });
+
+  it("openModel says whether Done saved it", async () => {
+    expect(await openModel(viewOf("# R\n"), hostWith({ n: 0, saved: 0 }, { save: true }))).toBe(true);
+    expect(await openModel(viewOf("# R\n"), hostWith({ n: 0, saved: 0 }, { save: false }))).toBe(false);
+  });
+
+  it("closeModel presses the open model's Done", async () => {
+    const overlay = document.createElement("div");
+    overlay.className = "lyr-scene-overlay";
+    overlay.innerHTML = `<button class="lyr-done"></button>`;
+    let pressed = 0;
+    overlay.querySelector("button")!.addEventListener("click", () => { pressed++; overlay.remove(); });
+    document.body.appendChild(overlay);
+    await closeModel();
+    expect(pressed).toBe(1);
+    await closeModel();
+    expect(pressed).toBe(1);
   });
 });

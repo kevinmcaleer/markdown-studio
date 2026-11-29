@@ -8,6 +8,7 @@ import type { EditorHint } from "../lint/useWritingLint";
 import type { LintRule } from "../lint/rules";
 import type { GuideSection } from "./Guide";
 import type { MarkdownItInstance } from "../markdown";
+import type { ModelPicture } from "../layersBlock";
 import type { LanguageRequest } from "../proofing/languageApi";
 import type { ProofLanguage } from "../proofing/speller";
 import type { InsertTexts, SlashCommand } from "../slashMenu";
@@ -410,6 +411,20 @@ export interface MarkdownEditor {
   removeBlock(from: number, to: number, label?: string): boolean;
   /** Takes out the section headed on line `line` (1-based) the same way. */
   removeSection(line: number, label: string): boolean;
+  /**
+   * Opens the project's 3D model full screen (as "/Model" does). Resolves
+   * once it's closed: true when Done saved it. False straight away when the
+   * host gave no `layers.loadModel`/`saveModel`, or the editor is read-only.
+   */
+  openModel(): Promise<boolean>;
+  /** Closes the open model as Done does, keeping its changes. */
+  closeModel(): Promise<void>;
+  /**
+   * A still picture of the project's model, assembled, with how many parts,
+   * joints, wires, screws and build steps it has: for a model card. Null
+   * when there's no model yet (or no `layers`).
+   */
+  modelPicture(options?: { width?: number; height?: number }): Promise<ModelPicture | null>;
   on<K extends keyof EditorEvents>(event: K, listener: (value: EditorEvents[K]) => void): () => void;
   off<K extends keyof EditorEvents>(event: K, listener: (value: EditorEvents[K]) => void): void;
   /** Takes the editor out of the page; a `<textarea>` it was mounted on comes back. */

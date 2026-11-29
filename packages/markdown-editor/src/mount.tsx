@@ -7,6 +7,7 @@ import { configureLanguageApi, fetchLanguageApi } from "./proofing/languageApi";
 import { setDictionaryBase } from "./proofing/dictionaryUrls";
 import type { EditorEvents, MarkdownEditor, MountOptions } from "./standalone/options";
 import { StandaloneEditor, type Bridge } from "./standalone/StandaloneEditor";
+import { closeModel } from "./layersBlock";
 
 export type { BuiltInTool, EditorEvents, EditorHint, GuideSection, ImageInfo, MarkdownEditor, MountOptions, Pane, SaveState, Stats, StatusItem, ToolbarButton, ToolbarItem } from "./standalone/options";
 export { DEFAULT_STATUS, DEFAULT_TOOLBAR } from "./standalone/options";
@@ -96,6 +97,9 @@ export function mount(target: HTMLElement | string, options: MountOptions = {}):
     checkSpelling: () => bridge.actions?.checkSpelling(),
     setHints: (hints) => bridge.actions?.setHints(hints),
     setSaveStatus: (state, message) => bridge.actions?.setSaveStatus(state, message),
+    openModel: async () => (bridge.actions ? bridge.actions.openModel() : false),
+    closeModel: () => closeModel(),
+    modelPicture: async (o) => (bridge.actions ? bridge.actions.modelPicture(o) : null),
     openBlock: (pos, opts) => openHostBlock(view, pos, opts),
     removeBlock: (from, to, label) => removeBlock(view, from, to, label),
     removeSection: (line, label) => removeSection(view, line, label),

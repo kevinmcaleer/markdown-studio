@@ -29,7 +29,7 @@ import { sectionRemovers } from "../blockRemove";
 import { completeTodo, findTodos, todoMarks, type Todo } from "../todos";
 import { cardPicturePicker } from "../cardsWidget";
 import { hostBlocks } from "../hostBlock";
-import { animatedModelCommand, assemblyGuideCommand, droppingModelCommand, wiringShowcaseCommand, layersBlocks, layersCommand, modelCommand, openModel, screwInventoryCommand, wireListCommand, type LayersHost } from "../layersBlock";
+import { animatedModelCommand, assemblyGuideCommand, droppingModelCommand, wiringShowcaseCommand, layersBlocks, layersCommand, modelCommand, modelPicture, openModel, screwInventoryCommand, wireListCommand, type LayersHost, type ModelPicture } from "../layersBlock";
 import { videoRenderers } from "../videosWidget";
 import { speechEditor } from "../speech/speechEditor";
 import { useDictation } from "../speech/useDictation";
@@ -69,6 +69,8 @@ export type Bridge = {
     setHints(hints: EditorHint[]): void;
     setSaveStatus(state: SaveState | null, message?: string): void;
     checkSpelling(): void;
+    openModel(): Promise<boolean>;
+    modelPicture(options?: { width?: number; height?: number }): Promise<ModelPicture | null>;
   } | null;
 };
 
@@ -474,6 +476,11 @@ export function StandaloneEditor({ options, host, bridge }: { options: MountOpti
       setHints: (next) => setHints([...next]),
       setSaveStatus: (state, message) => setSaveStatus(state ? { state, message } : null),
       checkSpelling: () => runSpelling(),
+      openModel: async () => {
+        const v = view.current;
+        return v && layersHost ? openModel(v, layersHost) : false;
+      },
+      modelPicture: async (o) => (layersHost ? modelPicture(layersHost, o) : null),
     };
   }, [keeper]);
 
