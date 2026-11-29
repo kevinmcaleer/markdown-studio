@@ -212,13 +212,10 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
               <button type="button" class="lyr-btn" data-act="screw" title="Screws: click a hole to put a screw in it (S)">${icon("screw", 16)}<span>Screw</span></button>
               <button type="button" class="lyr-btn" data-act="wire" title="Wires: click where a plug goes, then the faces it runs over, then the other plug (W)">${icon("wire", 16)}<span>Wire</span></button>
               <span class="lyr-sep"></span>
-              ${VIEWS.map(v => `<button type="button" class="lyr-btn" data-view="${v.id}" title="Look from the ${esc(v.label.toLowerCase())}">${esc(v.label)}</button>`).join("")}
-              <span class="lyr-sep"></span>
               <span class="lyr-scene-views">
                 <button type="button" class="lyr-btn" data-act="views" aria-haspopup="menu" title="Named views: save this camera under a name, to give other pictures the same view">${icon("camera", 16)}<span>Views</span></button>
                 <div class="lyr-scene-views-menu" role="menu" hidden></div>
               </span>
-              <button type="button" class="lyr-btn" data-act="fit" title="Fit the parts in the picture (F)">${icon("frame", 16)}<span>Fit</span></button>
               <button type="button" class="lyr-btn" data-act="section" title="Section view: click a face, then drag its arrow to slide a cut through the parts">${icon("section", 16)}<span>Section</span></button>
               <span class="lyr-sep"></span>
               <label class="lyr-scene-explode" title="Slide joined parts apart along their joints, to show how they fit">${icon("expand", 16)}<span>Explode</span><input type="range" min="0" max="100" step="1" data-explode value="0" aria-label="Explode"><input type="number" class="lyr-scene-explode-num" min="0" max="100" step="1" data-explode-num value="0" aria-label="Explode, per cent"><span class="lyr-scene-explode-unit">%</span></label>
@@ -350,7 +347,13 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
       },
       onOrbitEnd: () => commit(),
     });
-    frameEl.appendChild(viewCube.dom);
+    // The cube, with Fit at its bottom left, shown while the pointer is over
+    // that corner (the cube's faces and corners give Top, Front, Side and Iso).
+    const cubeZone = document.createElement("div");
+    cubeZone.className = "lyr-viewcube-zone";
+    cubeZone.innerHTML = `<button type="button" class="lyr-btn lyr-icon-btn lyr-viewcube-fit" data-act="fit" title="Fit the parts in the picture (F)" aria-label="Fit the parts in the picture">${icon("frame", 16)}</button>`;
+    cubeZone.prepend(viewCube.dom);
+    frameEl.appendChild(cubeZone);
 
     function layout(): void {
       const box = stage.getBoundingClientRect();
@@ -852,7 +855,7 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
       if (arrow && partById(arrow)?.joint) {
         if (shownJoint === arrow) select("");
         else showJoint(arrow);
-        if (shownJoint) list.querySelector(".lyr-scene-joint-row.lyr-on")?.scrollIntoView({ block: "nearest" });
+        if (shownJoint) list.querySelector(".lyr-scene-joint-on")?.scrollIntoView({ block: "nearest" });
         return;
       }
       art.scene.updateMatrixWorld(true);
@@ -1101,26 +1104,26 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
         const many = explodeSet.length > 1;
         // Unticked: the joint stays assembled (its own explode is 0).
         const ticked = p.explode !== 0;
-        const joint = parent ? `<li class="lyr-scene-row lyr-scene-joint-row${shownJoint === p.id ? " lyr-on" : ""}${picked && many ? " lyr-picked" : ""}" style="--depth:${depth}">
+        // The joint is a small mark before the part's name, not a row of its
+        // own, so the tree reads as the model's structure. Its explode slider
+        // opens under the part when picked (⌘ or Shift-click, or its menu).
+        const kind = p.joint?.point && p.joint.type === "revolute" ? "Turns on" : p.joint?.point && p.joint.type === "prismatic" ? "Slides on" : "Fixed to";
+        const mark = parent ? `<button type="button" class="lyr-btn lyr-icon-btn lyr-scene-jmark${ownExplode && ticked ? " lyr-on" : ""}${ticked ? "" : " lyr-still"}" data-joint="${esc(p.id)}" title="${esc(kind)} ${esc(parent.name)}${ticked ? ownExplode ? ` (explodes ${f}% on its own)` : "" : " (stays assembled)"}. Click to show the joint, ⌘ or Shift-click to explode it on its own, right-click for more" aria-label="${esc(kind)} ${esc(parent.name)}: show the joint">${icon(kind === "Turns on" ? "rotate" : kind === "Slides on" ? "move" : "link", 14)}</button>` : "";
+        const explodeRows = parent && explodeOpen === p.id ? `${many ? `<li class="lyr-scene-row lyr-scene-joint-explode-count" style="--depth:${depth}">${explodeSet.length} joints</li>` : ""}<li class="lyr-scene-row lyr-scene-joint-explode" style="--depth:${depth}" data-explode-for="${esc(p.id)}">
               <button type="button" class="lyr-btn lyr-icon-btn lyr-scene-tick${ticked ? " lyr-on" : ""}" data-joint-tick="${esc(p.id)}" title="${ticked ? "Explodes: click to keep this joint assembled in this scene" : "Stays assembled: click to explode it again"}" aria-label="Explode the joint of ${esc(p.name)}" aria-pressed="${ticked}">${icon(ticked ? "ticked" : "border", 16)}</button>
-              <button type="button" class="lyr-scene-name" data-joint="${esc(p.id)}" title="Show where they join. ⌘ or Shift-click to pick several joints and explode them together">${icon("link", 14)}<span>${esc(p.joint?.point && p.joint.type === "revolute" ? "Turns on" : p.joint?.point && p.joint.type === "prismatic" ? "Slides on" : "Joint to")} ${esc(parent.name)}</span></button>
-              <button type="button" class="lyr-btn lyr-icon-btn${ownExplode && ticked ? " lyr-on" : ""}" data-joint-explode="${esc(p.id)}" title="${!ticked ? "Stays assembled" : ownExplode ? `Explodes ${f}% on its own` : "Explode just this joint"} (⌘ or Shift-click to add more joints)" aria-label="Explode the joint of ${esc(p.name)}" aria-expanded="${picked}">${icon("expand", 16)}</button>
-              <button type="button" class="lyr-btn lyr-icon-btn" data-rejoin="${esc(p.id)}" title="Change the joint: pick the two faces again" aria-label="Change the joint of ${esc(p.name)}">${icon("pencil", 16)}</button>
-              <button type="button" class="lyr-btn lyr-icon-btn" data-unjoin="${esc(p.id)}" title="Remove the joint (the part stays where it is)" aria-label="Remove the joint of ${esc(p.name)}">${icon("unlink", 16)}</button>
-            </li>${explodeOpen === p.id ? `${many ? `<li class="lyr-scene-row lyr-scene-joint-explode-count" style="--depth:${depth}">${explodeSet.length} joints</li>` : ""}<li class="lyr-scene-row lyr-scene-joint-explode" style="--depth:${depth}" data-explode-for="${esc(p.id)}">
               <input type="range" min="0" max="100" step="1" value="${f}" data-joint-explode-range aria-label="How far this joint comes apart, per cent">
               <input type="number" class="lyr-scene-explode-num" min="0" max="100" step="1" value="${f}" data-joint-explode-num aria-label="How far this joint comes apart, per cent"><span class="lyr-scene-explode-unit">%</span>
               <button type="button" class="lyr-btn lyr-icon-btn" data-joint-explode-reset="${esc(p.id)}" title="Follow the main Explode slider again" aria-label="Follow the main Explode slider"${explodeSet.some(id => partById(id)?.explode !== undefined) ? "" : " disabled"}>${icon("rotate", 16)}</button>
             </li><li class="lyr-scene-row lyr-scene-joint-only" style="--depth:${depth}">
               <button type="button" class="lyr-wide-btn" data-explode-only title="Keep every other joint assembled in this scene, so only ${many ? `these ${explodeSet.length}` : "this one"} come${many ? "" : "s"} apart">${icon("expand", 14)}<span>Explode only ${many ? "these" : "this one"}</span></button>
-            </li>` : ""}` : "";
-        return `${joint}<li class="lyr-scene-row${p.id === selectedId && !shownJoint ? " lyr-on" : ""}${p.hidden ? " lyr-off" : ""}" data-id="${esc(p.id)}" style="--depth:${depth}">
-              <button type="button" class="lyr-scene-name" data-pick="${esc(p.id)}" title="${broken ? "Its model couldn't be loaded" : "Select"}">${p.wire ? `<span class="lyr-wire-dot" style="--swatch:${esc(p.wire.color)}"></span>` : icon(p.plug ? "plug" : "cube", 14)}<span>${esc(p.name)}</span>${broken ? `<em>missing</em>` : ""}</button>
+            </li>` : "";
+        return `<li class="lyr-scene-row${p.id === selectedId && !shownJoint ? " lyr-on" : ""}${shownJoint === p.id ? " lyr-scene-joint-on" : ""}${picked && many ? " lyr-picked" : ""}${p.hidden ? " lyr-off" : ""}${parent ? " lyr-scene-joined" : ""}" data-id="${esc(p.id)}" style="--depth:${depth}">
+              ${mark}<button type="button" class="lyr-scene-name" data-pick="${esc(p.id)}" title="${broken ? "Its model couldn't be loaded" : "Select"}">${p.wire ? `<span class="lyr-wire-dot" style="--swatch:${esc(p.wire.color)}"></span>` : icon(p.plug ? "plug" : "cube", 14)}<span>${esc(p.name)}</span>${broken ? `<em>missing</em>` : ""}</button>
               <button type="button" class="lyr-btn lyr-icon-btn${on ? " lyr-on" : ""}${inherited ? " lyr-inherited" : ""}" data-highlight="${esc(p.id)}" title="${inherited ? "Highlighted with the part above it: click to leave it and the parts under it out" : on ? "Stop highlighting it and the parts under it" : "Highlight it and the parts under it"} (Shift-click: just this part)" aria-label="Highlight ${esc(p.name)}" aria-pressed="${on}">${icon("highlight", 16)}</button>
               <button type="button" class="lyr-btn lyr-icon-btn${p.ghost ? " lyr-on" : ""}" data-ghost-part="${esc(p.id)}" title="${p.ghost ? "Draw it and the parts under it normally" : "Ghost it and the parts under it: draw them faint, as fitted in an earlier step"} (Shift-click: just this part)" aria-label="Ghost ${esc(p.name)}" aria-pressed="${!!p.ghost}">${icon("opacity", 16)}</button>
               ${pieces.has(p.id) ? `<button type="button" class="lyr-btn lyr-icon-btn" disabled title="The piece a track is made from: the track stands for it, so it stays out of the pictures. Edit track uses it." aria-label="${esc(p.name)} is a track's piece, kept out of the pictures">${icon("track", 16)}</button>` : `<button type="button" class="lyr-btn lyr-icon-btn" data-hide="${esc(p.id)}" title="${linked() ? (p.hidden ? "Show it and the parts under it in this scene" : "Leave it and the parts under it out of this scene (they stay in the model)") : p.hidden ? "Show it and the parts under it" : "Hide it and the parts under it"} (Shift-click: just this part)" aria-label="${p.hidden ? "Show" : "Hide"} ${esc(p.name)}">${icon(p.hidden ? "eyeOff" : "eye", 16)}</button>`}
               <button type="button" class="lyr-btn lyr-icon-btn" data-remove="${esc(p.id)}" title="${linked() ? "Remove it from the project's model (every scene)" : "Remove"}" aria-label="Remove ${esc(p.name)}">${icon("trash", 16)}</button>
-            </li>${(byParent.get(p.id) || []).map(c => row(c, depth + 1)).join("")}`;
+            </li>${explodeRows}${(byParent.get(p.id) || []).map(c => row(c, depth + 1)).join("")}`;
       };
       renderModelNote();
       const had = list.contains(document.activeElement);
@@ -1196,14 +1199,7 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
         if (p) unjoin(p);
       } else if (d.jointTick) {
         const p = partById(d.jointTick);
-        if (!p) return;
-        if (p.explode === 0) delete p.explode;
-        else p.explode = 0;
-        follow();
-        refit();
-        commit();
-        renderList();
-        status(p.explode === 0 ? `${p.name} stays assembled in this scene.` : `${p.name} explodes with the slider again.`);
+        if (p) tickJoint(p);
       } else if (d.explodeOnly !== undefined) {
         explodeOnly();
       } else if (d.jointExplode) {
@@ -1223,6 +1219,17 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
       else if (d.hide) toggle(d.hide, "hidden", e.shiftKey);
       else if (d.remove) removePart(d.remove);
     });
+
+    /** Ticks a joint (it explodes with the slider) or unticks it (it stays assembled in this scene). */
+    function tickJoint(p: ScenePart): void {
+      if (p.explode === 0) delete p.explode;
+      else p.explode = 0;
+      follow();
+      refit();
+      commit();
+      renderList();
+      status(p.explode === 0 ? `${p.name} stays assembled in this scene.` : `${p.name} explodes with the slider again.`);
+    }
 
     /**
      * Keeps every joint but the picked ones assembled: they're unticked
@@ -1278,9 +1285,10 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
       if (other) other.value = String(pc);
       rowEl.querySelector<HTMLButtonElement>("[data-joint-explode-reset]")!.disabled = false;
       for (const x of all.length ? all : [p]) {
-        const btn = list.querySelector<HTMLElement>(`[data-joint-explode="${CSS.escape(x.id)}"]`);
-        btn?.classList.toggle("lyr-on", pc > 0);
-        if (btn) btn.title = pc ? `Explodes ${pc}% on its own` : "Stays assembled";
+        // The joint's mark by the part's name: lit when it explodes on its own, faint when it stays assembled.
+        const mark = list.querySelector<HTMLElement>(`[data-joint="${CSS.escape(x.id)}"]`);
+        mark?.classList.toggle("lyr-on", pc > 0);
+        mark?.classList.toggle("lyr-still", pc === 0);
         // At 0 it stays assembled, so its tick goes too.
         const tick = list.querySelector<HTMLElement>(`[data-joint-tick="${CSS.escape(x.id)}"]`);
         if (tick) {
@@ -1509,7 +1517,10 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
       if (!p || !parent) return;
       openCtx(x, y, `${p.name} → ${parent.name}`, [
         { label: "Show and zoom to it", icon: "frame", run: () => { showJoint(id); zoomTo(id, true); } },
-        { label: "Edit joint", icon: "pencil", run: () => { select(id); openJointDialog(id); } },
+        { label: p.track ? "Edit track…" : "Edit joint", icon: "pencil", run: () => { select(id); if (p.track) openTrackDialog(id); else openJointDialog(id); } },
+        null,
+        { label: "Explodes with the slider", on: p.explode !== 0, run: () => tickJoint(p) },
+        { label: "Explode just this joint…", icon: "expand", run: () => pickExplode(id, false) },
         null,
         { label: `Select ${p.name}`, icon: "cube", run: () => select(id) },
         { label: `Select ${parent.name}`, icon: "cube", run: () => select(parent.id) },
@@ -1529,11 +1540,12 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
     }
 
     list.addEventListener("contextmenu", e => {
+      const mark = (e.target as HTMLElement).closest<HTMLElement>("[data-joint]");
       const b = (e.target as HTMLElement).closest<HTMLElement>("li");
-      const id = b?.dataset.id || b?.querySelector<HTMLElement>("[data-joint]")?.dataset.joint;
+      const id = mark?.dataset.joint || b?.dataset.id || b?.dataset.explodeFor;
       if (!b || !id) return;
       e.preventDefault();
-      if (b.dataset.id) {
+      if (!mark && b.dataset.id) {
         if (selectedId !== id || shownJoint) select(id);
         partMenu(id, e.clientX, e.clientY);
       } else jointMenu(id, e.clientX, e.clientY);
@@ -6543,7 +6555,7 @@ export function openWorkspace(opts: WorkspaceOptions): Promise<WorkspaceResult |
         stopScrews();
         attachGizmo();
         draw();
-      } else if (b.dataset.view) setView(b.dataset.view);
+      }
       switch (b.dataset.act) {
         case "add": if (menu.hidden) void openMenu(); else closeMenu(); break;
         case "upload": closeMenu(); fileInput.click(); break;
