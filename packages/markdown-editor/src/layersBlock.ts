@@ -60,9 +60,13 @@ export type LayersEditor = {
   /** The project's model as a looping MP4 (or GIF where the browser can't make one): assembled, apart, once round, together again (Layers 3D scenes). */
   /** Opens the project's model on its own, full screen: true when Done saved it (Layers 3D scenes). */
   editModel?(): Promise<boolean>;
+  /** A still picture of the project's model with its counts, null with no model (Layers 3D scenes). */
+  modelPicture?(options?: { width?: number; height?: number }): Promise<ModelPicture | null>;
   animatedModel?(options?: { width?: number; height?: number; progress?(done: number, total: number): void; format?: "auto" | "gif"; style?: AnimationStyle }): Promise<{ blob: Blob; type: "video/mp4" | "image/gif"; width: number; height: number; stamp: number }>;
 };
 export type LayersResult = { png: Blob; title: string; width: number; height: number };
+/** A picture of the project's model (a PNG at twice its size) and what's in it. */
+export type ModelPicture = { blob: Blob; width: number; height: number; stamp: number; parts: number; joints: number; wires: number; screws: number; steps: number };
 
 export type LayersOptions = {
   /** Loads Layers: `() => import("…/layers.js")`. */
@@ -1146,8 +1150,8 @@ const modelRuns = new WeakSet<EditorView>();
  * it. Once it's saved, the page's 3D pictures say they're behind, and the
  * assembly guide and animated models follow, as after a graphic's scene.
  */
-export async function openModel(view: EditorView, host: LayersHost): Promise<void> {
-  if (view.state.readOnly || !host.loadModel || !host.saveModel || modelRuns.has(view)) return;
+export async function openModel(view: EditorView, host: LayersHost): Promise<boolean> {
+  if (view.state.readOnly || !host.loadModel || !host.saveModel || modelRuns.has(view)) return false;
   modelRuns.add(view);
   const box = document.createElement("div");
   box.className = "cm-layers-hidden";
@@ -1187,11 +1191,61 @@ export async function openModel(view: EditorView, host: LayersHost): Promise<voi
     modelRuns.delete(view);
   }
   view.focus();
-  if (!saved) return;
+  if (!saved) return false;
   // Other graphics on the page check whether they're now behind; the guide and animations follow.
   dispatchEvent(new CustomEvent(LAYERS_MODEL_EVENT));
   void refreshAssemblyGuide(view, host).catch(() => {});
   void refreshAnimatedModels(view, host).catch(() => {});
+  return true;
+}
+
+/** Whether the project's model is open ("/Model", the toolbar or the host's Model tab). */
+export function modelOpen(): boolean {
+  return !!document.querySelector(".lyr-scene-overlay");
+}
+
+/**
+ * Closes the open model as Done does, keeping its changes (a host's tab
+ * moving away from it, say). Resolves once it has gone.
+ */
+export async function closeModel(): Promise<void> {
+  const done = document.querySelector<HTMLButtonElement>(".lyr-scene-overlay .lyr-done");
+  if (!done) return;
+  done.click();
+  for (let i = 0; i < 200 && document.querySelector(".lyr-scene-overlay"); i++) await new Promise(r => setTimeout(r, 50));
+}
+
+/**
+ * A still picture of the project's model, assembled, for a host's model
+ * card: null when the project has no model (or no 3D scenes).
+ */
+export async function modelPicture(host: LayersHost, options: { width?: number; height?: number } = {}): Promise<ModelPicture | null> {
+  if (!host.loadModel) return null;
+  const model = await projectModel(host);
+  if (!model || !Array.isArray((model as { parts?: unknown[] }).parts) || !(model as { parts: unknown[] }).parts.length) return null;
+  const box = document.createElement("div");
+  box.className = "cm-layers-hidden";
+  box.style.cssText = "position:fixed;left:-40000px;top:0;width:800px;height:600px;overflow:hidden;pointer-events:none";
+  document.body.appendChild(box);
+  let editor: LayersEditor | null = null;
+  try {
+    const api = await loadLayers(host.load);
+    editor = api.mount(box, {
+      doc: null,
+      mode: "inline",
+      allowInline: true,
+      fetchImage: host.fetchImage ?? defaultFetch,
+      fetchModel: host.fetchModel ?? (async (url: string) => (await defaultFetch(url)).arrayBuffer()),
+      loadModel: () => projectModel(host),
+      saveModel: async () => {},
+      onDone: () => {},
+      onCancel: () => {},
+    });
+    return editor.modelPicture ? await editor.modelPicture(options) : null;
+  } finally {
+    editor?.destroy();
+    box.remove();
+  }
 }
 
 /** "/Model": the project's 3D model, opened straight away, full screen. */
