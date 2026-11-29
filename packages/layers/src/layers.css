@@ -561,7 +561,7 @@ html.lyr-open, html.lyr-open body { overflow: hidden !important; }
 .lyr-scene-explode-num { width: 48px; height: 26px; padding: 0 4px; border: 1px solid var(--lyr-line); border-radius: 6px; background: #fff; color: inherit; font: inherit; font-size: 12px; text-align: right; }
 .lyr-scene-explode-unit { margin-left: -3px; font-size: 12px; color: var(--lyr-muted); }
 .lyr-scene-list > li.lyr-scene-joint-explode { gap: 6px; padding-right: 2px; height: 30px; background: var(--lyr-hover); }
-.lyr-scene-joint-explode input[type=range] { flex: 1 1 auto; min-width: 0; margin-left: 28px; accent-color: var(--lyr-accent); }
+.lyr-scene-joint-explode input[type=range] { flex: 1 1 auto; min-width: 0; margin-left: 0; accent-color: var(--lyr-accent); }
 .lyr-scene-joint-explode .lyr-icon-btn { height: 24px; }
 .lyr-scene-joint-explode .lyr-icon-btn:disabled { opacity: 0.35; }
 /* Highlighted with the part above it, not by its own setting. */
@@ -656,12 +656,16 @@ html.lyr-open, html.lyr-open body { overflow: hidden !important; }
 }
 
 /* Parts list as a tree: joined parts sit under the part they're joined to,
-   with their joint as a row between. */
+   each with a small joint mark (fixed, turns or slides) before its name, in
+   the step its indent makes. */
 .lyr-scene-list > li.lyr-scene-row { padding-left: calc(var(--depth, 0) * 18px); }
-.lyr-scene-joint-row .lyr-scene-name { height: 26px; font-size: 12px; color: var(--lyr-muted); }
-.lyr-scene-joint-row .lyr-scene-name .lyr-icon { color: #1f6fe0; }
-.lyr-scene-joint-row .lyr-icon-btn { height: 24px; }
-.lyr-scene-joint-row.lyr-on .lyr-scene-name { color: #1f6fe0; }
+.lyr-scene-list > li.lyr-scene-joined { padding-left: max(0px, calc(var(--depth, 0) * 18px - 20px)); }
+.lyr-scene-jmark.lyr-icon-btn { width: 20px; min-width: 20px; height: 24px; background: transparent; color: #8fb3ea; }
+.lyr-scene-jmark .lyr-icon { width: auto; }
+.lyr-scene-jmark:hover, .lyr-scene-jmark.lyr-on, .lyr-scene-joint-on .lyr-scene-jmark { color: #1f6fe0; }
+.lyr-scene-jmark.lyr-still { color: var(--lyr-muted); opacity: 0.5; }
+.lyr-scene-list > li.lyr-scene-joint-on { background: rgb(31 111 224 / 0.08); }
+.lyr-scene-joint-on .lyr-scene-name { color: #1f6fe0; }
 .lyr-snap-faint { opacity: 0.45; }
 .lyr-snap-faint.lyr-snap-hole::before, .lyr-snap-faint.lyr-snap-rim::before { background: #1f6fe0; }
 .lyr-snap-joined { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: #1f6fe0; }
@@ -777,11 +781,28 @@ html.lyr-open, html.lyr-open body { overflow: hidden !important; }
 .lyr-scene-ctx-item.lyr-danger { color: #c62828; }
 
 /* The view cube in the picture's top right (as in Snakie's build workspace); never drawn into the picture. */
+/* The cube's corner of the view: the cube at its top right, Fit at its bottom
+   left, which shows while the pointer is over the corner. */
+.lyr-viewcube-zone { position: absolute; top: 6px; right: 6px; z-index: 6; width: 132px; height: 132px; pointer-events: none; }
+.lyr-viewcube-zone > * { pointer-events: auto; }
+.lyr-viewcube-zone .lyr-viewcube-fit {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  background: transparent;
+  color: var(--lyr-muted);
+  opacity: 0;
+  /* It lingers a moment, so the pointer can go from the cube to it. */
+  transition: opacity 0.15s 0.6s;
+}
+.lyr-viewcube-zone .lyr-viewcube-fit .lyr-icon { width: auto; }
+.lyr-viewcube-zone:hover .lyr-viewcube-fit, .lyr-viewcube-zone .lyr-viewcube-fit:focus-visible { opacity: 1; transition-delay: 0s; }
+.lyr-viewcube-zone .lyr-viewcube-fit:hover { color: var(--lyr-accent, #1f6fe0); }
+@media (hover: none) { .lyr-viewcube-zone .lyr-viewcube-fit { opacity: 1; } }
 .lyr-viewcube {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 6;
+  top: 0;
+  right: 0;
   width: 104px;
   height: 104px;
   cursor: pointer;
@@ -804,8 +825,8 @@ html.lyr-open, html.lyr-open body { overflow: hidden !important; }
 .lyr-dial-field input { width: 52px; border: 0; padding: 0; background: transparent; font: inherit; color: var(--lyr-ink); text-align: right; outline: none; }
 .lyr-dial-field em { font-style: normal; color: var(--lyr-muted); }
 /* Joints picked together for one explode slider. */
-.lyr-scene-list > li.lyr-scene-joint-row.lyr-picked { background: var(--lyr-hover); }
-.lyr-scene-joint-row.lyr-picked .lyr-scene-name { color: #1f6fe0; }
+.lyr-scene-list > li.lyr-scene-row.lyr-picked { background: var(--lyr-hover); }
+.lyr-scene-row.lyr-picked .lyr-scene-jmark { color: #1f6fe0; }
 .lyr-scene-list > li.lyr-scene-joint-only { padding-left: calc(var(--depth, 0) * 18px + 28px); padding-bottom: 4px; height: auto; background: var(--lyr-hover); border-radius: 0 0 6px 6px; }
 .lyr-scene-joint-only .lyr-wide-btn { width: auto; height: 24px; padding: 0 10px; gap: 6px; font-size: 12px; border: 1px solid var(--lyr-line); background: #fff; }
 .lyr-scene-list > li.lyr-scene-joint-explode-count { padding-left: calc(var(--depth, 0) * 18px + 28px); height: 22px; font-size: 11px; color: var(--lyr-muted); background: var(--lyr-hover); border-radius: 6px 6px 0 0; }
