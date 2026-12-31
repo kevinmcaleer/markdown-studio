@@ -52,11 +52,12 @@ def test_hidden_ids_are_left_out_of_fetched_and_bundled_lists():
     assert bundled and not {"noodleplanner", "filmcolab"} & {a.id for a in bundled}
 
 
-def test_bundled_list_includes_noodleplanner_and_filmcolab(client):
+def test_bundled_list_includes_every_app(client):
     apps = {a["id"]: a for a in client.get("/api/powertools").json()["apps"]}
     assert apps["noodleplanner"]["external"] is True
     assert apps["filmcolab"]["external"] is True
     assert apps["mermaid-factory"]["external"] is False
+    assert {"redworks", "tables"} <= apps.keys()
 
 
 def test_powertools_hide_setting(app_factory):
