@@ -7,6 +7,6 @@
     {"id": "redworks", "name": "Redworks", "url": "https://redworks.kevspowertools.com/", "description": "Map how work gets done", "status": "live"},
     {"id": "tables", "name": "Tables", "url": "https://tables.kevspowertools.com/", "description": "A simple database, viewed your way", "status": "live"},
     {"id": "noodleplanner", "name": "NoodlePlanner", "url": "https://www.noodleplanner.com/", "description": "Plan it out, step by step", "status": "live"},
-    {"id": "filmcolab", "name": "FilmColab", "url": "https://www.filmcolab.com/", "description": "Make films together", "status": "live"}
+    {"id": "filmcolab", "name": "FilmColab", "url": "https://www.filmcolab.net/", "description": "Make films together", "status": "live"}
   ]
 }

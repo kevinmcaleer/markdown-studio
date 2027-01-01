@@ -15,7 +15,7 @@ def test_external_sites_are_allowed_and_marked():
             "apps": [
                 entry("puddle", "https://puddle.kevspowertools.com/"),
                 entry("noodleplanner", "https://www.noodleplanner.com/"),
-                entry("filmcolab", "https://filmcolab.com/"),
+                entry("filmcolab", "https://filmcolab.net/"),
             ]
         }
     )
@@ -32,7 +32,7 @@ def test_other_hosts_and_plain_http_are_dropped():
             "apps": [
                 entry("evil", "https://example.com/"),
                 entry("lookalike", "https://notnoodleplanner.com/"),
-                entry("http", "http://www.filmcolab.com/"),
+                entry("http", "http://www.filmcolab.net/"),
             ]
         }
     )
@@ -43,7 +43,7 @@ def test_hidden_ids_are_left_out_of_fetched_and_bundled_lists():
     fetched = {
         "apps": [
             entry("puddle", "https://puddle.kevspowertools.com/"),
-            entry("filmcolab", "https://www.filmcolab.com/"),
+            entry("filmcolab", "https://www.filmcolab.net/"),
         ]
     }
     tools = PowerTools("https://x", fetch=lambda _: fetched, hide={"filmcolab"})
