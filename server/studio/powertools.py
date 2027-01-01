@@ -25,7 +25,7 @@ CURRENT_APP_ID = "markdown-studio"
 HOME_URL = "https://kevspowertools.com/"
 HOME_DOMAIN = "kevspowertools.com"
 # Kev's sites outside kevspowertools.com that the switcher may link to (in a new tab).
-EXTERNAL_DOMAINS = ("noodleplanner.com", "filmcolab.com")
+EXTERNAL_DOMAINS = ("noodleplanner.com", "filmcolab.net")
 DEFAULT_APPS_URL = f"{HOME_URL}apps.json"
 CACHE_SECONDS = 300
 TIMEOUT_SECONDS = 2
