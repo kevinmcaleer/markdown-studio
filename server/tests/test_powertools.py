@@ -14,7 +14,7 @@ def test_external_sites_are_allowed_and_marked():
         {
             "apps": [
                 entry("puddle", "https://puddle.kevspowertools.com/"),
-                entry("noodleplanner", "https://www.noodleplanner.com/"),
+                entry("noodleplanner", "https://noodleplanner.com/"),
                 entry("filmcolab", "https://filmcolab.net/"),
             ]
         }
