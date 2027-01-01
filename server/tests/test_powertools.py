@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+
 from conftest import Client
 
-from studio.powertools import PowerTools, parse_apps
+from studio.powertools import PowerTools, fetch_json, parse_apps
 
 
 def entry(app_id: str, url: str, **extra) -> dict:
@@ -65,3 +69,25 @@ def test_powertools_hide_setting(app_factory):
         ids = {a["id"] for a in c.get("/api/powertools").json()["apps"]}
     assert "mermaid-factory" in ids
     assert not {"noodleplanner", "filmcolab"} & ids
+
+
+def test_fetch_names_itself_since_cloudflare_refuses_urllibs_default():
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.headers["User-Agent"])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"apps": []}).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.handle_request, daemon=True).start()
+    try:
+        assert fetch_json(f"http://127.0.0.1:{server.server_port}/apps.json") == {"apps": []}
+    finally:
+        server.server_close()
+    assert seen and "urllib" not in seen[0].lower()
